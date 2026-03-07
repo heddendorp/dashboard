@@ -19,16 +19,17 @@ export class BadgeComponent {
   tone = input<BadgeTone>('gray');
 
   protected readonly badgeClass = computed(() => {
-    const baseClass = 'inline-flex items-center rounded-md px-2 py-1 text-xs font-medium';
+    const baseClass =
+      'inline-flex items-center rounded-[8px] border px-2 py-0.5 text-[0.75rem] font-medium';
     const toneClass: Record<BadgeTone, string> = {
-      gray: 'bg-gray-100 text-gray-600 dark:bg-gray-400/10 dark:text-gray-400',
-      red: 'bg-red-100 text-red-700 dark:bg-red-400/10 dark:text-red-400',
-      yellow: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-400/10 dark:text-yellow-500',
-      green: 'bg-green-100 text-green-700 dark:bg-green-400/10 dark:text-green-400',
-      blue: 'bg-blue-100 text-blue-700 dark:bg-blue-400/10 dark:text-blue-400',
-      indigo: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-400',
-      purple: 'bg-purple-100 text-purple-700 dark:bg-purple-400/10 dark:text-purple-400',
-      pink: 'bg-pink-100 text-pink-700 dark:bg-pink-400/10 dark:text-pink-400'
+      gray: 'border-stone-300 bg-stone-100 text-stone-700 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200',
+      red: 'border-rose-200 bg-rose-100 text-rose-800 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200',
+      yellow: 'border-amber-200 bg-amber-100 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200',
+      green: 'border-lime-200 bg-lime-100 text-lime-800 dark:border-lime-800 dark:bg-lime-950 dark:text-lime-200',
+      blue: 'border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200',
+      indigo: 'border-neutral-300 bg-neutral-100 text-neutral-800 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200',
+      purple: 'border-fuchsia-200 bg-fuchsia-100 text-fuchsia-800 dark:border-fuchsia-800 dark:bg-fuchsia-950 dark:text-fuchsia-200',
+      pink: 'border-pink-200 bg-pink-100 text-pink-800 dark:border-pink-800 dark:bg-pink-950 dark:text-pink-200'
     };
 
     return `${baseClass} ${toneClass[this.tone()]}`;

@@ -262,7 +262,7 @@ export class DataColumnComponent {
   private startAutoRefresh(): void {
     this.clearAutoRefreshTimer();
     this.autoRefreshTimer = setInterval(() => {
-      this.dashboardResource.reload();
+      this.dataDashboardService.reloadAll();
     }, this.autoRefreshIntervalMs);
   }
 

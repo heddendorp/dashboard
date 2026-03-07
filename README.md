@@ -102,6 +102,7 @@ npm start
 
 Notes:
 - `start` uses `vercel dev --listen 3000`.
+- Use `npm start` for validation whenever API-backed features are involved so Vercel functions under `/api/*` are exercised.
 - If needed, Angular-only dev mode is `npm run start:web`.
 - Vercel CLI auth is required (`npx vercel login`).
 

@@ -156,6 +156,11 @@ function readNonNegativeInt(req: ApiRequest, key: string): number | undefined {
   return Number.isInteger(parsed) && parsed >= 0 ? parsed : undefined;
 }
 
+function readPositiveInt(req: ApiRequest, key: string): number | undefined {
+  const parsed = Number.parseInt(readStringQueryParam(req, key) ?? '', 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+}
+
 async function respondBeat81EventTypes(req: ApiRequest, res: ApiResponse): Promise<void> {
   try {
     const payload: Beat81EventTypesPayload = await fetchBeat81EventTypes({
@@ -182,7 +187,8 @@ async function respondBeat81Events(req: ApiRequest, res: ApiResponse): Promise<v
         readNonNegativeInt(req, '$skip') ??
         undefined,
       locationId: readFirstQueryParam(req, ['locationId', 'location_id']),
-      userId: readFirstQueryParam(req, ['userId', 'user_id'])
+      userId: readFirstQueryParam(req, ['userId', 'user_id']),
+      windowDays: readPositiveInt(req, 'windowDays')
     });
     res.status(200).json(payload);
   } catch (error) {

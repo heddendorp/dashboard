@@ -15,9 +15,12 @@
         ←
       </button>
     }
-    <p class="widget-label">frog area</p>
     <h2 [id]="titleId">Little Toad</h2>
-    <figure class="frog-sprite">
+    <figure
+      class="frog-sprite"
+      [style.--frog-food-left]="frogFoodPosition.left"
+      [style.--frog-food-top]="frogFoodPosition.top"
+    >
       <div class="frog-scene">
         @if (showFood()) {
           <img

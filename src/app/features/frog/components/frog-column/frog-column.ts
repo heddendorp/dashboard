@@ -38,6 +38,11 @@ const OBSTACLE_TRAVEL_MS = 2700;
 const OBSTACLE_COLLISION_CHECK_RATIO = 0.4;
 const SKY_GROUND_SPLIT_PERCENT = 58.5;
 
+export const FROG_FOOD_POSITION = {
+  left: 'calc(50% - 5.1rem)',
+  top: 'calc(50% + 0.3rem)'
+} as const;
+
 type Obstacle = {
   id: number;
   delayMs: number;
@@ -142,6 +147,7 @@ export class FrogColumnComponent implements OnDestroy {
   protected readonly skyPhase = computed(() => resolveSkyPhase(this.now(), this.sunTimes()));
   protected readonly panelGradient = computed(() => PANEL_GRADIENTS_BY_PHASE[this.skyPhase()]);
   protected readonly backgroundTransitionMs = BACKGROUND_TRANSITION_MS;
+  protected readonly frogFoodPosition = FROG_FOOD_POSITION;
   protected readonly sunPosition = computed<CelestialPosition>(() => {
     const sun = SunCalc.getPosition(this.now(), FROG_LATITUDE, FROG_LONGITUDE);
     return toCelestialPosition(sun.azimuth, sun.altitude);

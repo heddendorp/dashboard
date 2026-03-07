@@ -1,4 +1,5 @@
 import type { GetTimesResult } from 'suncalc';
+import { describe, expect, it } from 'vitest';
 
 import {
   altitudeToTopPercent,

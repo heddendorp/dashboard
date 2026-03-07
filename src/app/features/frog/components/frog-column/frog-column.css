@@ -12,35 +12,30 @@ aside {
 
 .frog-panel {
   position: relative;
-  border-radius: 1rem;
+  border-radius: 0.625rem;
   border: 1px solid var(--panel-stroke);
   height: 100%;
   min-height: 0;
-  background-color: rgb(210 232 248 / 0.95);
-  background-image: linear-gradient(
-    180deg,
-    rgb(222 240 252 / 0.95) 0%,
-    rgb(210 232 248 / 0.95) 58.5%,
-    rgb(220 205 173 / 0.95) 58.5%,
-    rgb(206 189 156 / 0.95) 100%
-  );
+  background-color: var(--panel-bg);
+  background-image: none;
   transition: background-image var(--frog-panel-bg-transition-ms, 120000ms) linear;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 0.75rem;
   padding: 1rem;
+  overflow: hidden;
 }
 
 .game-back-button {
   position: absolute;
-  top: 0.7rem;
-  right: 0.7rem;
+  top: 0.75rem;
+  right: 0.75rem;
   width: 2rem;
   height: 2rem;
-  border-radius: 0.45rem;
-  border: 1px solid rgb(77 103 80 / 0.45);
-  background: rgb(255 255 255 / 0.92);
-  color: rgb(48 70 52);
+  border-radius: 0.5rem;
+  border: 1px solid var(--panel-stroke);
+  background: var(--control-bg);
+  color: var(--ink-strong);
   font: inherit;
   font-weight: 700;
   line-height: 1;
@@ -49,14 +44,16 @@ aside {
 .frog-sprite {
   --frog-frame-size: 48px;
   --frog-scale: 5;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 100%;
-  transform: translate(-50%, -50%);
-  margin: 0;
-  display: grid;
-  justify-items: center;
+  --frog-frame-bottom-padding: 15px;
+  --frog-food-left: calc(50% - 5.1rem);
+  --frog-food-top: calc(50% + 0.3rem);
+  position: relative;
+  width: calc(100% + 2rem);
+  min-height: 0;
+  margin: 0 -1rem;
+  display: flex;
+  align-items: end;
+  justify-content: center;
   z-index: 1;
 }
 
@@ -65,7 +62,8 @@ aside {
   display: grid;
   place-items: end center;
   width: 100%;
-  padding-bottom: 0;
+  height: clamp(16.5rem, 33vh, 20rem);
+  margin-top: auto;
 }
 
 .frog-ground {
@@ -75,18 +73,15 @@ aside {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 2.7rem;
-  width: auto;
+  bottom: 0;
   height: 2rem;
   border-radius: 0;
-  border: 0;
   background: repeating-linear-gradient(
     90deg,
     var(--grass-a) 0 10px,
     var(--grass-b) 10px 20px,
     var(--grass-c) 20px 30px
   );
-  box-shadow: none;
   image-rendering: pixelated;
   z-index: 0;
 }
@@ -117,21 +112,23 @@ aside {
 
 .frog-food {
   position: absolute;
-  left: -110px;
-  top: 50%;
-  transform: translateY(-50%);
+  left: var(--frog-food-left);
+  top: var(--frog-food-top);
+  transform: translate(-50%, -50%);
   width: 222px;
   height: 125px;
   image-rendering: pixelated;
   pointer-events: none;
+  z-index: 2;
 }
 
 .frog-celestial-layer {
   position: absolute;
-  inset: 0;
+  inset: 1rem 1rem auto;
+  height: calc(58.5% - 1rem);
   overflow: hidden;
   pointer-events: none;
-  z-index: 1;
+  z-index: 0;
 }
 
 .frog-celestial-body {
@@ -149,12 +146,13 @@ aside {
 }
 
 .frog-celestial-sun {
+  background-image: url('/frog/sun.png');
+  background-repeat: no-repeat;
+  background-size: contain;
   image-rendering: pixelated;
-  object-fit: contain;
 }
 
 .frog-celestial-moon-phase {
-  display: block;
   image-rendering: pixelated;
   background-image: url('/frog/moon-phases.png');
   background-size: 400% 200%;
@@ -172,10 +170,9 @@ aside {
   --flower-stem-b: #5a9042;
   position: absolute;
   right: 0.85rem;
-  bottom: 4.2rem;
+  bottom: 1.95rem;
   width: 5.45rem;
   height: 5.45rem;
-  pointer-events: none;
   z-index: 1;
 }
 
@@ -246,8 +243,7 @@ aside {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 4.55rem;
-  width: auto;
+  bottom: 2.3rem;
   height: 1.2rem;
   overflow: hidden;
   z-index: 4;
@@ -296,14 +292,20 @@ aside {
   cursor: pointer;
 }
 
+.frog-sprite-viewport.is-jumping {
+  animation: frog-hop-arc 1s ease-out 1;
+}
+
 .frog-sprite-strip {
   display: block;
   width: calc(384px * var(--frog-scale));
   height: calc(var(--frog-frame-size) * var(--frog-scale));
   max-width: none;
+  position: absolute;
+  left: 0;
+  bottom: calc((var(--frog-frame-bottom-padding) * var(--frog-scale) * -1) + 0.8rem);
   transform-origin: left top;
   image-rendering: pixelated;
-  will-change: transform;
 }
 
 .frog-sprite-strip-idle {
@@ -401,32 +403,32 @@ aside {
   }
 }
 
+@keyframes frog-hop-arc {
+  0%, 20%, 100% { transform: translateY(0) scaleX(-1); }
+  45% { transform: translateY(-4rem) scaleX(-1); }
+  80% { transform: translateY(-1rem) scaleX(-1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .frog-sprite-strip {
     animation: none;
   }
 }
 
-.widget-label {
-  margin: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.7rem;
-  color: var(--accent-ink);
-}
-
 h2 {
-  margin: 0.3rem 0 0.5rem;
+  margin: 0;
   color: var(--ink-strong);
+  font-size: 1.25rem;
+  padding-right: 2.75rem;
 }
 
 .feed-button {
   min-width: 7.25rem;
   margin: 0 auto;
-  border-radius: 0.65rem;
-  border: 1px solid rgb(77 103 80 / 0.45);
-  background: rgb(255 255 255 / 0.88);
-  color: rgb(48 70 52);
+  border-radius: 0.5rem;
+  border: 1px solid var(--panel-stroke);
+  background: var(--control-bg);
+  color: var(--ink-strong);
   font: inherit;
   font-weight: 600;
   padding: 0.5rem 1.2rem;
@@ -443,15 +445,13 @@ h2 {
 }
 
 .frog-controls {
-  position: absolute;
-  left: 50%;
-  top: calc(50% + 7.3rem);
-  transform: translateX(-50%);
-  z-index: 5;
+  display: flex;
+  justify-content: center;
+  margin-top: 0.35rem;
 }
 
 .feed-button:focus-visible {
-  outline: 2px solid rgb(48 70 52);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -480,17 +480,17 @@ h2 {
 }
 
 .happiness progress::-webkit-progress-bar {
-  background: rgb(255 255 255 / 0.85);
+  background: var(--control-bg-soft);
   border-radius: 999px;
 }
 
 .happiness progress::-webkit-progress-value {
-  background: linear-gradient(90deg, #4f8f5b, #80b069);
+  background: #6f8d54;
   border-radius: 999px;
 }
 
 .happiness progress::-moz-progress-bar {
-  background: linear-gradient(90deg, #4f8f5b, #80b069);
+  background: #6f8d54;
   border-radius: 999px;
 }
 

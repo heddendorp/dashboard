@@ -1,4 +1,9 @@
 import type { Beat81Event, Beat81EventsPayload } from '../../types';
+import {
+  createBeat81TimeWindow,
+  filterBeat81EventsToTimeWindow,
+  shouldContinueBeat81Paging
+} from '../../../shared/beat81-time-window';
 
 const DEFAULT_BEAT81_API_BASE_URL = 'https://api.production.b81.io';
 const DEFAULT_LANGUAGE = 'de';
@@ -6,6 +11,7 @@ const DEFAULT_LIMIT = 10;
 const DEFAULT_SKIP = 0;
 const DEFAULT_LOCATION_ID = 'b5d7aae0-cec0-45bd-a79f-a312635078c1';
 const DEFAULT_TICKETS_LIMIT = 30;
+const WINDOWED_PAGE_LIMIT = 120;
 const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
 
 interface Beat81ApiImageVariant {
@@ -64,6 +70,7 @@ interface Beat81EventsOptions {
   skip?: number;
   locationId?: string;
   userId?: string;
+  windowDays?: number;
 }
 
 interface BookedEventsResult {
@@ -289,11 +296,102 @@ async function fetchBookedEvents(
   };
 }
 
+async function fetchWindowedEventsPage(
+  pageLimit: number,
+  skip: number,
+  dateBeginGte: string,
+  locationId: string | undefined,
+  language: string,
+  token: string | undefined
+): Promise<{ items: Beat81Event[]; sourceTotal: number | null }> {
+  const url = new URL('/api/events', resolveApiBaseUrl());
+  url.searchParams.set('date_begin_gte', dateBeginGte);
+  url.searchParams.set('$sort[date_begin]', '1');
+  url.searchParams.set('$sort[coach_id]', '1');
+  url.searchParams.set('is_published', 'true');
+  url.searchParams.set('status_ne', 'cancelled');
+  url.searchParams.set('$limit', String(pageLimit));
+  url.searchParams.set('$skip', String(skip));
+
+  if (locationId) {
+    url.searchParams.set('location_id', locationId);
+  }
+
+  const headers: Record<string, string> = {
+    accept: 'application/json, text/plain, */*',
+    'accept-language': language
+  };
+  if (token) {
+    headers['authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(url, { method: 'GET', headers });
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Beat81 events request failed (${response.status}): ${errorText.slice(0, 200)}`);
+  }
+
+  return normalizeEvents((await response.json()) as unknown);
+}
+
+async function fetchWindowedEvents(
+  dateBeginGte: string,
+  locationId: string | undefined,
+  language: string,
+  token: string | undefined,
+  windowDays: number
+): Promise<{ items: Beat81Event[]; sourceTotal: number | null }> {
+  const window = createBeat81TimeWindow(dateBeginGte, windowDays);
+  if (!window?.endMs) {
+    return fetchWindowedEventsPage(
+      WINDOWED_PAGE_LIMIT,
+      DEFAULT_SKIP,
+      dateBeginGte,
+      locationId,
+      language,
+      token
+    );
+  }
+
+  let skip = DEFAULT_SKIP;
+  let sourceTotal: number | null = null;
+  const items: Beat81Event[] = [];
+
+  while (true) {
+    const page = await fetchWindowedEventsPage(
+      WINDOWED_PAGE_LIMIT,
+      skip,
+      dateBeginGte,
+      locationId,
+      language,
+      token
+    );
+    sourceTotal = page.sourceTotal;
+    items.push(...page.items);
+
+    if (!shouldContinueBeat81Paging(page.items, WINDOWED_PAGE_LIMIT, window)) {
+      break;
+    }
+
+    skip += WINDOWED_PAGE_LIMIT;
+
+    if (sourceTotal !== null && skip >= sourceTotal) {
+      break;
+    }
+  }
+
+  return {
+    items: filterBeat81EventsToTimeWindow(items, window),
+    sourceTotal
+  };
+}
+
 function mergeEvents(
   events: Beat81Event[],
   bookedEvents: Beat81Event[],
   latestBookedStartsAt: number | null,
-  finalLimit: number
+  finalLimit: number,
+  applyBookedOffset: boolean
 ): Beat81Event[] {
   const mergedById = new Map<string, Beat81Event>();
 
@@ -316,7 +414,9 @@ function mergeEvents(
   }
 
   const nextCandidateStartsAt =
-    latestBookedStartsAt === null ? null : latestBookedStartsAt + TWO_DAYS_MS;
+    !applyBookedOffset || latestBookedStartsAt === null
+      ? null
+      : latestBookedStartsAt + TWO_DAYS_MS;
 
   const filtered = Array.from(mergedById.values()).filter((event) => {
     if (event.isBooked) {
@@ -341,6 +441,9 @@ export async function fetchBeat81Events(options: Beat81EventsOptions = {}): Prom
   const token = resolveToken();
   const userId = resolveUserId(options.userId);
   const skip = resolveSkip(options.skip);
+  const locationId = resolveLocationId(options.locationId);
+  const windowDays = options.windowDays;
+  const window = createBeat81TimeWindow(dateBeginGte, windowDays);
 
   let booked: BookedEventsResult | null = null;
   if (token && userId) {
@@ -348,7 +451,7 @@ export async function fetchBeat81Events(options: Beat81EventsOptions = {}): Prom
   }
 
   let eventsDateBeginGte = dateBeginGte;
-  if (booked?.latestBookedStartsAt !== null) {
+  if (!window?.endMs && booked?.latestBookedStartsAt !== null) {
     const candidateStartsAtMs = booked.latestBookedStartsAt + TWO_DAYS_MS;
     const requestedStartsAtMs = toEpoch(dateBeginGte);
     const effectiveStartsAtMs =
@@ -358,39 +461,28 @@ export async function fetchBeat81Events(options: Beat81EventsOptions = {}): Prom
     eventsDateBeginGte = new Date(effectiveStartsAtMs).toISOString();
   }
 
-  const url = new URL('/api/events', resolveApiBaseUrl());
-  url.searchParams.set('date_begin_gte', eventsDateBeginGte);
-  url.searchParams.set('$sort[date_begin]', '1');
-  url.searchParams.set('$sort[coach_id]', '1');
-  url.searchParams.set('is_published', 'true');
-  url.searchParams.set('status_ne', 'cancelled');
-  url.searchParams.set('$limit', String(limit));
-  url.searchParams.set('$skip', String(skip));
-
-  const locationId = resolveLocationId(options.locationId);
-  if (locationId) {
-    url.searchParams.set('location_id', locationId);
-  }
-
-  const headers: Record<string, string> = {
-    accept: 'application/json, text/plain, */*',
-    'accept-language': language
-  };
-  if (token) {
-    headers['authorization'] = `Bearer ${token}`;
-  }
-
-  const response = await fetch(url, { method: 'GET', headers });
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Beat81 events request failed (${response.status}): ${errorText.slice(0, 200)}`);
-  }
-
-  const normalized = normalizeEvents((await response.json()) as unknown);
+  const normalized =
+    typeof windowDays === 'number'
+      ? await fetchWindowedEvents(eventsDateBeginGte, locationId, language, token, windowDays)
+      : await fetchWindowedEventsPage(limit, skip, eventsDateBeginGte, locationId, language, token);
 
   let items = normalized.items;
   if (booked) {
-    items = mergeEvents(items, booked.bookedItems, booked.latestBookedStartsAt, limit);
+    const finalLimit =
+      window?.endMs === null
+        ? limit
+        : normalized.items.length + booked.bookedItems.length;
+    items = mergeEvents(
+      items,
+      booked.bookedItems,
+      booked.latestBookedStartsAt,
+      finalLimit,
+      window?.endMs === null
+    );
+  }
+
+  if (window?.endMs) {
+    items = filterBeat81EventsToTimeWindow(items, window);
   }
 
   return {

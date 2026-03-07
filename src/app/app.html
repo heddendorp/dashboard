@@ -1,8 +1,11 @@
 <main class="layout" aria-label="Hallway dashboard">
   <header class="top-bar">
-    <div>
-      <p class="kicker">Smart Home Surface</p>
+    <div class="top-bar-title">
       <h1>{{ pageTitle }}</h1>
+    </div>
+    <div class="top-bar-meta">
+      <span class="top-bar-meta-label">Berlin</span>
+      <time class="top-bar-time" [attr.datetime]="currentTimeIso()">{{ currentTimeLabel() }}</time>
     </div>
   </header>
 

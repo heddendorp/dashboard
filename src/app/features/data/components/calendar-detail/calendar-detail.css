@@ -5,7 +5,7 @@
 }
 
 .detail-panel {
-  border-radius: 1rem;
+  border-radius: 0.625rem;
   border: 1px solid var(--panel-stroke);
   background: var(--panel-bg);
   padding: 1rem;
@@ -38,10 +38,10 @@
 .detail-back-button,
 .retry-button {
   border: 1px solid var(--panel-stroke);
-  border-radius: 0.6rem;
+  border-radius: 0.5rem;
   background: var(--control-bg);
   color: var(--ink-strong);
-  padding: 0.35rem 0.75rem;
+  padding: 0.45rem 0.75rem;
   font: inherit;
   cursor: pointer;
 }
@@ -52,21 +52,14 @@
   outline-offset: 2px;
 }
 
-.widget-label {
-  margin: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 0.75rem;
-  color: var(--accent-ink);
-}
-
 h2 {
-  margin: 0.25rem 0 0;
+  margin: 0;
   color: var(--ink-strong);
+  font-size: 1.35rem;
 }
 
 .detail-hint {
-  margin: 0.3rem 0 0;
+  margin: 0.35rem 0 0;
   color: var(--ink-muted);
   font-size: 0.9rem;
 }
@@ -86,13 +79,13 @@ h2 {
   overflow-y: auto;
   padding-right: 0.15rem;
   display: grid;
-  gap: 0.8rem;
+  gap: 0.9rem;
 }
 
 .day-group h3 {
   margin: 0;
   color: var(--ink-strong);
-  font-size: 1rem;
+  font-size: 0.95rem;
 }
 
 .event-list {
@@ -105,13 +98,13 @@ h2 {
 
 .event-item {
   border-bottom: 1px solid var(--line-subtle);
-  padding-bottom: 0.45rem;
+  padding-bottom: 0.6rem;
 }
 
 .event-title {
   margin: 0;
   color: var(--ink-strong);
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 

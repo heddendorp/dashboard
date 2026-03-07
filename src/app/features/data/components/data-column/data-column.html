@@ -8,7 +8,7 @@
     (click)="onCalendarCardClick($event)"
     (keydown)="onCalendarCardKeydown($event)"
   >
-    <p class="widget-label widget-headline" style="view-transition-name: calendar-title">calendar</p>
+    <h2 class="widget-title" style="view-transition-name: calendar-title">Calendar</h2>
     <div class="calendar-tile-body">
       @if (dashboardResource.isLoading()) {
         <p class="next-step">Loading upcoming calendar events…</p>
@@ -41,7 +41,6 @@
   </article>
 
   <article class="widget-card">
-    <p class="widget-label">shopping</p>
     <h2>Shopping List</h2>
     <p>Shared list for hallway visibility and quick edits.</p>
     <p class="next-step">Stage 3 will persist items using Vercel-managed KV.</p>
@@ -56,7 +55,7 @@
     (click)="onWorkoutsCardClick($event)"
     (keydown)="onWorkoutsCardKeydown($event)"
   >
-    <p class="widget-label widget-headline" style="view-transition-name: workouts-title">Beat81 workouts</p>
+    <h2 class="widget-title" style="view-transition-name: workouts-title">Beat81 Workouts</h2>
     <div class="workouts-tile-body">
       @if (dashboardResource.isLoading()) {
         <p class="next-step">Loading upcoming Beat81 workouts…</p>

@@ -16,6 +16,27 @@
       </button>
     }
     <h2 [id]="titleId">Little Toad</h2>
+    <div class="frog-celestial-layer" aria-hidden="true">
+      <span
+        class="frog-celestial-body frog-celestial-sun"
+        [class.frog-celestial-hidden]="!sunPosition().isVisible"
+        [attr.style]="'left:' + sunPosition().leftPct + '%;top:' + sunPosition().topPct + '%;'"
+        aria-hidden="true"
+      ></span>
+      <span
+        class="frog-celestial-body frog-celestial-moon-phase"
+        [class.frog-celestial-hidden]="!moonPosition().isVisible"
+        [attr.style]="
+          'left:' +
+          moonPosition().leftPct +
+          '%;top:' +
+          moonPosition().topPct +
+          '%;background-position:' +
+          moonBackgroundPosition() +
+          ';'
+        "
+      ></span>
+    </div>
     <figure
       class="frog-sprite"
       [style.--frog-food-left]="frogFoodPosition.left"
@@ -32,30 +53,14 @@
             aria-hidden="true"
           />
         }
-        <div class="frog-celestial-layer" aria-hidden="true">
-          <img
-            class="frog-celestial-body frog-celestial-sun"
-            [class.frog-celestial-hidden]="!sunPosition().isVisible"
-            [style.left.%]="sunPosition().leftPct"
-            [style.top.%]="sunPosition().topPct"
-            ngSrc="/frog/sun.png"
-            width="360"
-            height="360"
-            alt=""
-            aria-hidden="true"
-          />
-          <span
-            class="frog-celestial-body frog-celestial-moon-phase"
-            [class.frog-celestial-hidden]="!moonPosition().isVisible"
-            [style.left.%]="moonPosition().leftPct"
-            [style.top.%]="moonPosition().topPct"
-            [style.background-position]="moonBackgroundPosition()"
-          ></span>
-        </div>
         <div [class]="'frog-flower ' + flowerSeasonClass()" aria-hidden="true"></div>
         <div [class]="'frog-ground ' + groundSeasonClass()" aria-hidden="true"></div>
         @if (isGameMode()) {
-          <div class="frog-obstacle-lane" [class.obstacles-under]="isJumping()" aria-hidden="true">
+          <div
+            class="frog-obstacle-lane"
+            [class.obstacles-under]="isJumpAirborne()"
+            aria-hidden="true"
+          >
             @for (obstacle of obstacles(); track obstacle.id) {
               <span
                 class="frog-obstacle"
@@ -68,6 +73,7 @@
         }
         <div
           class="frog-sprite-viewport"
+          [class.is-jumping]="isJumping()"
           [class.jump-ready]="isGameMode()"
           [class.preview-hop-ready]="!isGameMode()"
           (click)="onFrogClick()"

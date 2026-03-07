@@ -19,10 +19,11 @@ aside {
   background-color: var(--panel-bg);
   background-image: none;
   transition: background-image var(--frog-panel-bg-transition-ms, 120000ms) linear;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   gap: 0.75rem;
   padding: 1rem;
+  overflow: hidden;
 }
 
 .game-back-button {
@@ -43,16 +44,16 @@ aside {
 .frog-sprite {
   --frog-frame-size: 48px;
   --frog-scale: 5;
+  --frog-frame-bottom-padding: 15px;
   --frog-food-left: calc(50% - 5.1rem);
   --frog-food-top: calc(50% + 0.3rem);
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 100%;
-  transform: translate(-50%, -50%);
-  margin: 0;
-  display: grid;
-  justify-items: center;
+  position: relative;
+  width: calc(100% + 2rem);
+  min-height: 0;
+  margin: 0 -1rem;
+  display: flex;
+  align-items: end;
+  justify-content: center;
   z-index: 1;
 }
 
@@ -61,7 +62,8 @@ aside {
   display: grid;
   place-items: end center;
   width: 100%;
-  padding-bottom: 0;
+  height: clamp(16.5rem, 33vh, 20rem);
+  margin-top: auto;
 }
 
 .frog-ground {
@@ -71,18 +73,15 @@ aside {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 2.7rem;
-  width: auto;
+  bottom: 0;
   height: 2rem;
   border-radius: 0;
-  border: 0;
   background: repeating-linear-gradient(
     90deg,
     var(--grass-a) 0 10px,
     var(--grass-b) 10px 20px,
     var(--grass-c) 20px 30px
   );
-  box-shadow: none;
   image-rendering: pixelated;
   z-index: 0;
 }
@@ -125,10 +124,11 @@ aside {
 
 .frog-celestial-layer {
   position: absolute;
-  inset: 0;
+  inset: 1rem 1rem auto;
+  height: calc(58.5% - 1rem);
   overflow: hidden;
   pointer-events: none;
-  z-index: 1;
+  z-index: 0;
 }
 
 .frog-celestial-body {
@@ -146,12 +146,13 @@ aside {
 }
 
 .frog-celestial-sun {
+  background-image: url('/frog/sun.png');
+  background-repeat: no-repeat;
+  background-size: contain;
   image-rendering: pixelated;
-  object-fit: contain;
 }
 
 .frog-celestial-moon-phase {
-  display: block;
   image-rendering: pixelated;
   background-image: url('/frog/moon-phases.png');
   background-size: 400% 200%;
@@ -169,10 +170,9 @@ aside {
   --flower-stem-b: #5a9042;
   position: absolute;
   right: 0.85rem;
-  bottom: 4.2rem;
+  bottom: 1.95rem;
   width: 5.45rem;
   height: 5.45rem;
-  pointer-events: none;
   z-index: 1;
 }
 
@@ -243,8 +243,7 @@ aside {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 4.55rem;
-  width: auto;
+  bottom: 2.3rem;
   height: 1.2rem;
   overflow: hidden;
   z-index: 4;
@@ -293,14 +292,20 @@ aside {
   cursor: pointer;
 }
 
+.frog-sprite-viewport.is-jumping {
+  animation: frog-hop-arc 1s ease-out 1;
+}
+
 .frog-sprite-strip {
   display: block;
   width: calc(384px * var(--frog-scale));
   height: calc(var(--frog-frame-size) * var(--frog-scale));
   max-width: none;
+  position: absolute;
+  left: 0;
+  bottom: calc((var(--frog-frame-bottom-padding) * var(--frog-scale) * -1) + 0.8rem);
   transform-origin: left top;
   image-rendering: pixelated;
-  will-change: transform;
 }
 
 .frog-sprite-strip-idle {
@@ -398,6 +403,12 @@ aside {
   }
 }
 
+@keyframes frog-hop-arc {
+  0%, 20%, 100% { transform: translateY(0) scaleX(-1); }
+  45% { transform: translateY(-4rem) scaleX(-1); }
+  80% { transform: translateY(-1rem) scaleX(-1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .frog-sprite-strip {
     animation: none;
@@ -408,6 +419,7 @@ h2 {
   margin: 0;
   color: var(--ink-strong);
   font-size: 1.25rem;
+  padding-right: 2.75rem;
 }
 
 .feed-button {
@@ -433,11 +445,9 @@ h2 {
 }
 
 .frog-controls {
-  position: absolute;
-  left: 50%;
-  top: calc(50% + 7rem);
-  transform: translateX(-50%);
-  z-index: 5;
+  display: flex;
+  justify-content: center;
+  margin-top: 0.35rem;
 }
 
 .feed-button:focus-visible {

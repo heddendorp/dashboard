@@ -36,11 +36,11 @@ const OBSTACLE_COUNT = 20;
 const OBSTACLE_INTERVAL_MS = 3734;
 const OBSTACLE_TRAVEL_MS = 2700;
 const OBSTACLE_COLLISION_CHECK_RATIO = 0.4;
-const SKY_GROUND_SPLIT_PERCENT = 58.5;
+const SKY_GROUND_SPLIT_PERCENT = 83.5;
 
 export const FROG_FOOD_POSITION = {
-  left: 'calc(50% - 5.1rem)',
-  top: 'calc(50% + 0.3rem)'
+  left: 'calc(50% - 2.8rem)',
+  top: 'calc(50% + 3.3rem)'
 } as const;
 
 type Obstacle = {
@@ -118,6 +118,7 @@ export class FrogColumnComponent implements OnDestroy {
   protected readonly titleId = 'frog-title';
   protected readonly isAttacking = signal(false);
   protected readonly isJumping = signal(false);
+  protected readonly isJumpAirborne = signal(false);
   protected readonly isPreviewHopping = signal(false);
   protected readonly isHitHurt = signal(false);
   protected readonly isGameMode = signal(false);
@@ -168,6 +169,8 @@ export class FrogColumnComponent implements OnDestroy {
   private happinessDecayTimeout: ReturnType<typeof setTimeout> | null = null;
   private clockTimeout: ReturnType<typeof setTimeout> | null = null;
   private jumpTimeout: ReturnType<typeof setTimeout> | null = null;
+  private jumpAirborneStartTimeout: ReturnType<typeof setTimeout> | null = null;
+  private jumpAirborneEndTimeout: ReturnType<typeof setTimeout> | null = null;
   private previewHopTimeout: ReturnType<typeof setTimeout> | null = null;
   private hitHurtTimeout: ReturnType<typeof setTimeout> | null = null;
   private gameTimeouts: Array<ReturnType<typeof setTimeout>> = [];
@@ -212,9 +215,11 @@ export class FrogColumnComponent implements OnDestroy {
   protected exitGameMode(): void {
     this.isGameMode.set(false);
     this.isJumping.set(false);
+    this.isJumpAirborne.set(false);
     this.isHitHurt.set(false);
     this.obstacles.set([]);
     this.clearJumpTimeout();
+    this.clearJumpAirborneTimeouts();
     this.clearHitHurtTimeout();
     this.clearGameTimeouts();
     this.clearGameEndTimeout();
@@ -227,10 +232,21 @@ export class FrogColumnComponent implements OnDestroy {
     }
 
     this.clearJumpTimeout();
+    this.clearJumpAirborneTimeouts();
     this.isJumping.set(true);
+    this.isJumpAirborne.set(false);
     this.jumpStartedAtMs = Date.now();
+    this.jumpAirborneStartTimeout = setTimeout(() => {
+      this.isJumpAirborne.set(true);
+      this.jumpAirborneStartTimeout = null;
+    }, Math.round(JUMP_CYCLE_MS * JUMP_UNSAFE_START_RATIO));
+    this.jumpAirborneEndTimeout = setTimeout(() => {
+      this.isJumpAirborne.set(false);
+      this.jumpAirborneEndTimeout = null;
+    }, Math.round(JUMP_CYCLE_MS * JUMP_UNSAFE_END_RATIO));
     this.jumpTimeout = setTimeout(() => {
       this.isJumping.set(false);
+      this.isJumpAirborne.set(false);
       this.jumpTimeout = null;
       this.jumpStartedAtMs = null;
     }, JUMP_CYCLE_MS);
@@ -259,6 +275,7 @@ export class FrogColumnComponent implements OnDestroy {
     this.clearHappinessDecayTimeout();
     this.clearClockTimeout();
     this.clearJumpTimeout();
+    this.clearJumpAirborneTimeouts();
     this.clearPreviewHopTimeout();
     this.clearHitHurtTimeout();
     this.clearGameTimeouts();
@@ -363,15 +380,6 @@ export class FrogColumnComponent implements OnDestroy {
       return;
     }
 
-    if (this.isJumping() && this.jumpStartedAtMs !== null) {
-      const remainingJumpMs = this.getRemainingJumpMs();
-      const timeoutId = setTimeout(() => {
-        this.applyMissedObstaclePenalty();
-      }, remainingJumpMs);
-      this.gameTimeouts.push(timeoutId);
-      return;
-    }
-
     this.applyMissedObstaclePenalty();
   }
 
@@ -411,15 +419,6 @@ export class FrogColumnComponent implements OnDestroy {
     return Math.round(OBSTACLE_TRAVEL_MS * OBSTACLE_COLLISION_CHECK_RATIO);
   }
 
-  private getRemainingJumpMs(): number {
-    if (this.jumpStartedAtMs === null) {
-      return 0;
-    }
-
-    const elapsedMs = Date.now() - this.jumpStartedAtMs;
-    return Math.max(0, JUMP_CYCLE_MS - elapsedMs);
-  }
-
   private scheduleNextClockUpdate(): void {
     this.clearClockTimeout();
     const now = new Date();
@@ -451,6 +450,18 @@ export class FrogColumnComponent implements OnDestroy {
     if (this.jumpTimeout !== null) {
       clearTimeout(this.jumpTimeout);
       this.jumpTimeout = null;
+    }
+  }
+
+  private clearJumpAirborneTimeouts(): void {
+    if (this.jumpAirborneStartTimeout !== null) {
+      clearTimeout(this.jumpAirborneStartTimeout);
+      this.jumpAirborneStartTimeout = null;
+    }
+
+    if (this.jumpAirborneEndTimeout !== null) {
+      clearTimeout(this.jumpAirborneEndTimeout);
+      this.jumpAirborneEndTimeout = null;
     }
   }
 
